@@ -1,0 +1,27 @@
+# Dependencies & build output
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+
+# Local environment secrets (NEVER commit API keys)
+.env
+.env.local
+.env.*.local
+
+# OS & editor junk
+.DS_Store
+Thumbs.db
+*.log
+
+# Internal Chinese planning specs & local deployment archive (kept out of public repo)
+_internal_specs/
+
+# JetBrains IDE: keep shared .run/ and shareable .idea/ metadata, ignore user-local caches
+.idea/workspace.xml
+.idea/tasks.xml
+.idea/usage.statistics.xml
+.idea/dictionaries/
+.idea/shelf/
+.idea/httpRequests/
+.idea/datasources.local.xml

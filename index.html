@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>OpScope // VALORANT Sniper &amp; Pre-Peek Scouting Engine</title>
+  </head>
+  <body>
+    <div id="app" class="app-shell">
+      <!-- Top Header & Data Provenance Bar -->
+      <header class="topbar">
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 28 28" width="26" height="26" fill="none">
+              <circle cx="14" cy="14" r="11" stroke="#38BDF8" stroke-width="1.8" />
+              <circle cx="14" cy="14" r="4" stroke="#F59E0B" stroke-width="1.8" />
+              <line x1="14" y1="0" x2="14" y2="7" stroke="#38BDF8" stroke-width="1.6" />
+              <line x1="14" y1="21" x2="14" y2="28" stroke="#38BDF8" stroke-width="1.6" />
+              <line x1="0" y1="14" x2="7" y2="14" stroke="#38BDF8" stroke-width="1.6" />
+              <line x1="21" y1="14" x2="28" y2="14" stroke="#38BDF8" stroke-width="1.6" />
+            </svg>
+          </div>
+          <div>
+            <div class="brand-title">
+              <span class="brand-name">OpScope</span>
+              <span class="brand-sep">//</span>
+              <span class="brand-sub">VALORANT Sniper &amp; Pre-Peek Scouting Engine</span>
+            </div>
+            <div id="dataset-subtitle" class="dataset-subtitle">Loading tactical dataset...</div>
+          </div>
+        </div>
+
+        <div id="evidence-pill" class="evidence-pill" aria-live="polite">
+          <span>Matches: <strong>—</strong></span>
+          <span class="pill-dot"></span>
+          <span>Sniper Rounds: <strong>—</strong></span>
+          <span class="pill-dot"></span>
+          <span>Plotted Holds: <strong>—</strong></span>
+          <span class="pill-dot"></span>
+          <span class="pill-pack" id="pack-scope-label">Pack: —</span>
+        </div>
+
+        <div class="header-actions">
+          <span id="provenance-badge" class="provenance-badge badge-sample">
+            FICTIONAL SAMPLE DATA
+          </span>
+          <button id="btn-back-sample" class="btn btn-ghost hidden" type="button" title="Return to built-in 9-match sample pack">
+            Sample Pack
+          </button>
+          <button id="btn-import-grid" class="btn btn-secondary" type="button" title="Import local GRID JSON / JSONL snapshot in browser memory">
+            <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6">
+              <path d="M8 10V2.5M8 2.5L5 5.5M8 2.5L11 5.5" />
+              <path d="M2.5 10.5V13a1 1 0 0 0 1 1h9a1 1 0 0 0 1-1v-2.5" />
+            </svg>
+            Import GRID JSON
+          </button>
+          <input id="grid-file-input" type="file" accept=".json,.jsonl,application/json" class="hidden" />
+          <button id="btn-export-brief" class="btn btn-primary" type="button" title="Export pre-match coach brief as Markdown">
+            <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6">
+              <path d="M8 2.5V10M8 10L5 7M8 10L11 7" />
+              <path d="M2.5 10.5V13a1 1 0 0 0 1 1h9a1 1 0 0 0 1-1v-2.5" />
+            </svg>
+            Export Coach Brief (.md)
+          </button>
+        </div>
+      </header>
+
+      <!-- Notification / Import Status Banner -->
+      <div id="status-banner" class="status-banner hidden" role="status"></div>
+
+      <!-- Multi-Dimensional Instant Filter Strip -->
+      <section class="filter-panel" aria-label="Scouting Filters">
+        <div id="filter-controls" class="filter-controls"></div>
+        <div class="preset-bar">
+          <span class="preset-label">Quick Scout Views:</span>
+          <button class="preset-btn" data-preset="apex-ascent-def" type="button">
+            Apex · Ascent Def (Op)
+          </button>
+          <button class="preset-btn" data-preset="apex-early-peek" type="button">
+            Apex · 0–20s A Main Tell
+          </button>
+          <button class="preset-btn" data-preset="vanguard-relay" type="button">
+            Vanguard · Hero Sniper &amp; Relay
+          </button>
+          <button class="preset-btn" data-preset="low-sample" type="button">
+            Low-Sample Guardrail (n &lt; 20)
+          </button>
+          <button class="preset-btn" data-preset="full-pack" type="button">
+            Full 9-Match Pack (3-Map View)
+          </button>
+          <span id="compute-latency" class="compute-latency">0.0 ms</span>
+        </div>
+      </section>
+
+      <!-- Main Split Workspace: Left Schematic Map Canvas, Right 5 Coach Insight Cards -->
+      <main class="main-grid">
+        <section class="panel map-panel" aria-label="Schematic Tactical Map">
+          <div class="panel-header">
+            <div class="panel-title-group">
+              <h2 class="panel-title">Schematic Tactical Blueprint</h2>
+              <span id="map-subtitle" class="panel-subtitle">Ascent · 2-Site Open Mid Control</span>
+            </div>
+            <div class="map-toolbar">
+              <div class="segmented" role="group" aria-label="Map visualization mode">
+                <button id="mode-heatmap" class="seg-btn active" type="button">Heatmap</button>
+                <button id="mode-sightlines" class="seg-btn" type="button">Sightlines &amp; Pins</button>
+              </div>
+              <label class="toggle-chip" title="Overlay teammate setup utility cast within 4s before sniper hold">
+                <input id="toggle-utility" type="checkbox" checked />
+                <span>Show Pre-Peek Setup Utility (&le;4s)</span>
+              </label>
+            </div>
+          </div>
+
+          <div id="canvas-stage" class="canvas-stage">
+            <canvas id="tactical-canvas" aria-label="Schematic VALORANT tactical map canvas"></canvas>
+            <div id="canvas-tooltip" class="canvas-tooltip hidden" role="tooltip"></div>
+          </div>
+
+          <div class="map-legend-bar">
+            <div class="legend-items">
+              <span class="legend-item"><i class="swatch swatch-aggro"></i>Aggressive Hold</span>
+              <span class="legend-item"><i class="swatch swatch-passive"></i>Passive Anchor</span>
+              <span class="legend-item"><i class="swatch swatch-retake"></i>Retake / Rotate</span>
+              <span class="legend-item"><i class="swatch swatch-pick"></i>Opening Pick</span>
+              <span class="legend-item"><i class="swatch swatch-util"></i>Pre-Peek Setup Utility (&le;4s)</span>
+            </div>
+            <div id="selected-zone-pill" class="selected-zone-pill hidden">
+              <span id="selected-zone-text">Selected: —</span>
+              <button id="btn-clear-zone" type="button" class="clear-zone-btn" aria-label="Clear selected zone">&times;</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel insights-panel" aria-label="Actionable Coach Insights">
+          <div class="panel-header">
+            <div class="panel-title-group">
+              <h2 class="panel-title">Actionable Coach Insights</h2>
+              <span class="panel-subtitle">5-Axis Anti-Strat Brief · n &lt; 20 Guardrail Active</span>
+            </div>
+            <span id="parity-badge" class="parity-badge" title="Live automated parity check across Map, Table, and Insights">
+              ✓ 3-Way Parity
+            </span>
+          </div>
+          <div id="insight-cards-root" class="insight-cards-grid"></div>
+        </section>
+      </main>
+
+      <!-- Bottom Analytics Section: Timeline Distribution + Zone Breakdown + Economy/Relay Matrix -->
+      <section class="bottom-grid">
+        <div class="panel timeline-panel">
+          <div class="panel-header">
+            <div class="panel-title-group">
+              <h2 class="panel-title">Round Timing Distribution &amp; Stance Shift</h2>
+              <span class="panel-subtitle">Click a window to filter · compares early aggression vs mid/late fallback</span>
+            </div>
+            <span id="timeline-total-label" class="mono-tag">Total: — holds</span>
+          </div>
+          <div id="timeline-root" class="timeline-root"></div>
+          <div id="econ-relay-root" class="econ-relay-grid"></div>
+        </div>
+
+        <div class="panel table-panel">
+          <div class="panel-header">
+            <div class="panel-title-group">
+              <h2 class="panel-title">Zone Breakdown Table</h2>
+              <span class="panel-subtitle">Click column headers to sort · click any row to focus zone on blueprint</span>
+            </div>
+            <span id="table-total-label" class="mono-tag">Sum: — holds</span>
+          </div>
+          <div id="zone-table-root" class="table-wrap"></div>
+        </div>
+      </section>
+
+      <!-- Compliance & Provenance Footer -->
+      <footer class="footer">
+        <div class="footer-left">
+          <strong>OpScope</strong> · Category 1 (VAL/GC) Tactical Scouting Board · Built with TypeScript, Vite &amp; Canvas 2D (Zero Frontend API Keys).
+        </div>
+        <div class="footer-right">
+          <span>Schematic map — not to scale, compliant with Riot Games Developer Policies (no official art or trademarks used).</span>
+          <span class="pill-dot"></span>
+          <a href="./LICENSE" target="_blank" rel="noopener noreferrer">MIT License</a>
+        </div>
+      </footer>
+
+      <!-- Full-Window Drag & Drop Overlay for Local GRID JSON Snapshots -->
+      <div id="drop-overlay" class="drop-overlay hidden" aria-hidden="true">
+        <div class="drop-box">
+          <div class="drop-title">Drop GRID Snapshot (.json / .jsonl)</div>
+          <div class="drop-sub">Parsed 100% locally in browser memory — zero API keys uploaded or transmitted.</div>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="/src/ui/main.ts"></script>
+  </body>
+</html>
